@@ -43,7 +43,7 @@ collections:
         pattern: ["^[a-z0-9]+(-[a-z0-9]+)*$", "请使用小写英文字母、数字和短横线"]
         hint: "新文章可选填，例如 swift-notes。留空使用标题生成的地址。发布后建议保留原值。"
       - { label: 首页置顶, name: pinned, widget: boolean, default: false, required: false }
-      - { label: 快捷短文, name: quickPost, widget: boolean, default: false, required: false, hint: "适合便签短文。保存时会从正文生成空白摘要，并将未选栏目设为随笔。" }
+      - { label: 快捷短文, name: quickPost, widget: boolean, default: false, required: false, hint: "适合便签短文。保存时会从正文生成空白摘要，若「随笔」启用，未选栏目时会使用它。" }
       - { label: 摘要, name: description, widget: season-description, required: false, hint: "普通文章需填写。开启快捷短文时可留空，由正文首段生成。" }
       - label: 阅读年份
         name: readingYear
@@ -68,8 +68,8 @@ collections:
         required: false
       - label: 栏目
         name: category
-        widget: select
-        options: [技术, 厨房, 旅行, ACG, 随笔]
+        widget: season-category
+        hint: "可在「站点页面 → 栏目管理」维护选项。"
         required: false
       - { label: 标签, name: tags, widget: season-tags, required: false }
       - { label: 封面, name: image, widget: image, required: false, default: "" }
@@ -152,3 +152,22 @@ collections:
             fields:
               - { label: 模板名称, name: name, widget: string }
               - { label: Markdown 内容, name: body, widget: text }
+
+      - file: public/admin/categories.json
+        name: categories
+        label: 栏目管理
+        format: json
+        fields:
+          - label: 栏目列表
+            name: categories
+            widget: list
+            required: false
+            summary: "{{fields.name}}（{{fields.id}}）"
+            fields:
+              - label: 栏目标识
+                name: id
+                widget: string
+                pattern: ['^[A-Za-z0-9一-龥]+(?:-[A-Za-z0-9一-龥]+)*$', '请使用汉字、英文字母、数字和短横线']
+                hint: "新增时填写一个唯一标识，例如 reading。栏目首次使用后请保留此值。"
+              - { label: 显示名称, name: name, widget: string }
+              - { label: 启用, name: enabled, widget: boolean, default: true, required: false, hint: "关闭后不再供新文章选择，历史文章仍显示栏目名称。" }

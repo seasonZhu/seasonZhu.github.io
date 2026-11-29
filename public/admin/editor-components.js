@@ -123,6 +123,50 @@ registerEditorComponent({
 const publicBlogUrl = "https://seasonzhu.github.io";
 const cmsPreviewBase = ["localhost", "127.0.0.1"].includes(window.location.hostname) ? "" : publicBlogUrl;
 
+async function loadCategories(signal) {
+  const response = await fetch(`${cmsPreviewBase}/admin/categories.json`, { cache: "no-store", signal });
+  if (!response.ok) throw new Error("栏目列表暂时无法加载。");
+  const { categories } = await response.json();
+  return Array.isArray(categories) ? categories : [];
+}
+
+const defaultCategory = (categories) =>
+  categories.some(({ id, enabled }) => id === "随笔" && enabled !== false) ? "随笔" : "";
+
+const CategoryControl = window.createClass({
+  getInitialState() { return { categories: [], status: "正在读取栏目…" }; },
+  componentDidMount() {
+    this.request = new AbortController();
+    loadCategories(this.request.signal)
+      .then((categories) => this.setState({ categories, status: "" }))
+      .catch((error) => {
+        if (error.name !== "AbortError") this.setState({ status: "栏目暂时无法加载，请刷新后重试。" });
+      });
+  },
+  componentWillUnmount() { this.request.abort(); },
+  render() {
+    const h = window.h;
+    const { value, forID, onChange, setActiveStyle, setInactiveStyle, classNameWrapper } = this.props;
+    const { categories, status } = this.state;
+    const current = categories.find(({ id }) => id === value);
+    const options = categories.filter(({ enabled }) => enabled !== false);
+    return h("div", null,
+      h("select", {
+        id: forID, value: value || "", className: classNameWrapper, disabled: Boolean(status),
+        onFocus: setActiveStyle, onBlur: setInactiveStyle,
+        onChange: (event) => onChange(event.currentTarget.value || null),
+      },
+        h("option", { value: "" }, "不选栏目"),
+        ...options.map(({ id, name }) => h("option", { key: id, value: id }, name)),
+        value && (!current || current.enabled === false) &&
+          h("option", { value }, `${current?.name || value}${status ? "" : "（历史栏目）"}`),
+      ),
+      status && h("small", { role: "status" }, status),
+    );
+  },
+});
+cms.registerWidget("season-category", CategoryControl);
+
 function markdownWithoutCode(body) {
   return body.replace(/^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\1[ \t]*$|(?![\s\S]))/gm, "")
     .replace(/`[^`\n]+`/g, "");
@@ -138,21 +182,38 @@ function shortSummary(body) {
   return chars.length > 120 ? `${chars.slice(0, 120).join("")}…` : paragraph;
 }
 
-function articleMetadata(data) {
+function articleMetadata(data, categories = []) {
   const body = String(data.get("body") ?? "");
   const quick = data.get("quickPost") === true;
   return {
     summary: String(data.get("description") ?? "").trim() || (quick ? shortSummary(body) : ""),
-    category: data.get("category") || (quick ? "随笔" : ""),
+    category: data.get("category") || (quick ? defaultCategory(categories) : ""),
   };
 }
 
 cms.registerEventListener({
   name: "preSave",
-  handler: ({ entry }) => {
+  handler: async ({ entry }) => {
     const data = entry.get("data");
+    if (data.has("categories")) {
+      const categories = data.get("categories")?.toJS() ?? [];
+      const ids = new Set();
+      const names = new Set();
+      for (const { id, name } of categories) {
+        const normalizedName = String(name ?? "").trim().normalize("NFKC").toLowerCase();
+        if (!/^[A-Za-z0-9一-龥]+(?:-[A-Za-z0-9一-龥]+)*$/.test(id ?? "") || id === "未分类" || !normalizedName || normalizedName === "未分类") {
+          throw new Error("请填写有效的栏目标识和名称，名称不能使用「未分类」。");
+        }
+        if (ids.has(id.toLowerCase()) || names.has(normalizedName)) throw new Error("栏目名称和栏目标识都必须唯一。");
+        ids.add(id.toLowerCase());
+        names.add(normalizedName);
+      }
+      return data;
+    }
     if (!data.has("published")) return data;
-    const { summary, category } = articleMetadata(data);
+    const categories = data.get("quickPost") && !data.get("category")
+      ? await loadCategories(AbortSignal.timeout(5000)).catch(() => []) : [];
+    const { summary, category } = articleMetadata(data, categories);
     const linkedBook = Boolean(String(data.get("readingTitle") ?? "").trim());
     if (linkedBook !== Boolean(data.get("readingYear"))) {
       throw new Error("请同时填写阅读年份和书名，或同时留空。");
@@ -206,6 +267,9 @@ const PostPreview = window.createClass({
   },
   componentDidMount() {
     this.previewRequest = new AbortController();
+    loadCategories(this.previewRequest.signal)
+      .then((categories) => this.setState({ categories }))
+      .catch(() => {});
     fetch(`${cmsPreviewBase}/admin/post-preview.json`, { signal: this.previewRequest.signal })
       .then((response) => response.ok ? response.json() : null)
       .then((site) => { if (site && !this.previewRequest.signal.aborted) this.setState({ site }); })
@@ -278,7 +342,8 @@ const PostPreview = window.createClass({
     const h = window.h;
     const image = resolvePreviewImage(data.get("image"), getAsset);
     const title = data.get("title") || "文章标题";
-    const { summary, category } = articleMetadata(data);
+    const { summary, category } = articleMetadata(data, this.state.categories);
+    const categoryName = this.state.categories?.find(({ id }) => id === category)?.name || category;
     const date = data.get("published");
     const slug = data.get("permalink") || entry.get("slug");
     const { localImages, internalLinks, hasNotePlaceholder } = inspectMarkdown(
@@ -318,7 +383,7 @@ const PostPreview = window.createClass({
       h("h2", null, "发布前检查"),
       h("ul", null,
         h("li", null, `摘要 · ${summary ? (data.get("description") ? "已填写" : "保存时自动生成") : "建议用一句话概括文章"}`),
-        h("li", null, `栏目 · ${category ? (data.get("category") ? "已选择" : "保存时使用随笔") : "建议选择一个栏目"}`),
+        h("li", null, `栏目 · ${category ? (data.get("category") ? "已选择" : `保存时使用${categoryName}`) : "建议选择一个栏目"}`),
         h("li", null, `封面替代文字 · ${!image ? "无封面，跳过" : String(data.get("imageAlt") ?? "").trim() ? "已填写" : "建议描述图片主体，装饰图可留空"}`),
         extra && h("li", null, "书单关联 · 请同时填写阅读年份和书名。"),
         hasNotePlaceholder && h("li", null, "便签导入 · 正文仍有便签图片占位符。"),
@@ -348,7 +413,7 @@ const PostPreview = window.createClass({
         )
       : h("div", { className: mode === "phone" ? "season-phone-preview" : undefined },
           h("h1", null, title),
-          h("div", { className: "season-post-meta" }, [date, category].filter(Boolean).join(" · ")),
+          h("div", { className: "season-post-meta" }, [date, categoryName].filter(Boolean).join(" · ")),
           image && h("img", { className: "season-post-cover", src: image, alt: String(data.get("imageAlt") ?? "").trim() }),
           h("div", { className: "season-post-body" }, widgetFor("body")),
         );
