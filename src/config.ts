@@ -7,6 +7,7 @@ import type {
 } from "./types/config";
 import appearance from "./data/appearance.json";
 import profile from "./data/profile.json";
+import themeBanners from "./data/theme-banners.json";
 import { LinkPreset } from "./types/config";
 
 const isAmber = appearance.preset === "amber";
@@ -25,7 +26,7 @@ export const siteConfig: SiteConfig = {
 	},
 	banner: {
 		enable: true,
-		src: appearance.banner?.trim() || (isAmber ? "/images/presets/amber.webp" : "/images/presets/starry.webp"),
+		src: appearance.banner?.trim() || themeBanners[isAmber ? "amber" : "starry"],
 		position: validBannerPosition,
 		credit: {
 			enable: false, // Display the credit text of the banner image

@@ -341,7 +341,7 @@ const PostPreview = window.createClass({
     const content = mode === "poster"
       ? h("div", { className: "season-poster-preview", style: { "--poster-hue": site?.hue ?? 255 } },
           h("strong", null, site?.title || "Season Blog"),
-          h("img", { src: image || site?.banner || `${publicBlogUrl}/images/presets/starry.webp`, alt: "分享图封面裁剪预览" }),
+          (image || site?.banner) && h("img", { src: image || site.banner, alt: "分享图封面裁剪预览" }),
           h("h1", null, title),
           h("p", null, summary),
           h("footer", null, "正式二维码在文章发布后生成"),
@@ -363,31 +363,49 @@ function resolvePreviewImage(value, getAsset) {
   return source.startsWith("/") ? `https://seasonzhu.github.io${source}` : source;
 }
 
-function AppearancePreview({ entry, getAsset }) {
-  const settings = entry.get("data");
-  const amber = settings.get("preset") === "amber";
-  const accent = amber ? "#b85a09" : "#4b65d1";
-  const position = settings.get("bannerPosition") || "center";
-  const avatar = resolvePreviewImage(settings.get("avatar"), getAsset);
-  const banner = resolvePreviewImage(settings.get("banner"), getAsset) ||
-    `https://seasonzhu.github.io/images/presets/${amber ? "amber" : "starry"}.webp`;
-  const previewBanner = (label, height) => window.h("section", { key: label },
-    window.h("p", null, label),
-    window.h("img", {
-      src: banner, alt: "横幅预览",
-      style: { width: "100%", height, objectFit: "cover", objectPosition: position, borderRadius: 8 },
-    }),
-  );
+const AppearancePreview = window.createClass({
+  getInitialState() { return { banners: null, failed: false }; },
+  componentDidMount() {
+    this.request = new AbortController();
+    fetch(`${cmsPreviewBase}/admin/post-preview.json`, { signal: this.request.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error(String(response.status));
+        return response.json();
+      })
+      .then(({ themeBanners }) => this.setState({ banners: themeBanners, failed: !themeBanners }))
+      .catch((error) => {
+        if (error.name !== "AbortError") this.setState({ failed: true });
+      });
+  },
+  componentWillUnmount() { this.request.abort(); },
+  render() {
+    const { entry, getAsset } = this.props;
+    const settings = entry.get("data");
+    const amber = settings.get("preset") === "amber";
+    const accent = amber ? "#b85a09" : "#4b65d1";
+    const position = settings.get("bannerPosition") || "center";
+    const avatar = resolvePreviewImage(settings.get("avatar"), getAsset);
+    const banner = resolvePreviewImage(settings.get("banner"), getAsset) ||
+      this.state.banners?.[amber ? "amber" : "starry"];
+    const previewBanner = (label, height) => window.h("section", { key: label },
+      window.h("p", null, label),
+      window.h("img", {
+        src: banner, alt: "横幅预览",
+        style: { width: "100%", height, objectFit: "cover", objectPosition: position, borderRadius: 8 },
+      }),
+    );
 
-  return window.h("div", { style: { padding: 20, color: "#242733", fontFamily: "system-ui" } },
-    window.h("h2", { style: { color: accent } }, amber ? "琥珀街景" : "星间夜色"),
-    avatar
-      ? window.h("img", { src: avatar, alt: "头像预览", style: { width: 80, height: 80, objectFit: "cover", borderRadius: 12 } })
-      : window.h("p", null, "默认头像"),
-    previewBanner("桌面横幅", 180),
-    window.h("div", { style: { maxWidth: 390 } }, previewBanner("手机横幅", 150)),
-  );
-}
+    return window.h("div", { style: { padding: 20, color: "#242733", fontFamily: "system-ui" } },
+      window.h("h2", { style: { color: accent } }, amber ? "琥珀街景" : "星间夜色"),
+      avatar
+        ? window.h("img", { src: avatar, alt: "头像预览", style: { width: 80, height: 80, objectFit: "cover", borderRadius: 12 } })
+        : window.h("p", null, "默认头像"),
+      banner ? previewBanner("桌面横幅", 180)
+        : window.h("p", null, this.state.failed ? "暂时无法读取预设横幅。" : "正在读取预设横幅…"),
+      banner && window.h("div", { style: { maxWidth: 390 } }, previewBanner("手机横幅", 150)),
+    );
+  },
+});
 
 const markdownWidget = cms.getWidget("markdown");
 const toolbarActions = [
