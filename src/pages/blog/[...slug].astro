@@ -8,11 +8,10 @@ import MainGridLayout from "@layouts/MainGridLayout.astro";
 import { getSortedPosts } from "@utils/content-utils";
 import { getDir, getPostUrlBySlug, url } from "@utils/url-utils";
 import { Icon } from "astro-icon/components";
-import { licenseConfig } from "src/config";
 import ImageWrapper from "../../components/misc/ImageWrapper.astro";
 import PostMetadata from "../../components/PostMeta.astro";
 import PostShare from "../../components/PostShare.astro";
-import { profileConfig, siteConfig } from "../../config";
+import { frontLayout, licenseConfig, profileConfig, siteConfig } from "../../config";
 import { formatDateToYYYYMMDD } from "../../utils/date-utils";
 
 export async function getStaticPaths() {
@@ -113,6 +112,18 @@ const jsonLd = {
             }
 
 
+            {frontLayout === "reading" && siteConfig.toc.enable && headings.length > 1 && (
+                <details class="mb-6 rounded-lg border border-[var(--line-divider)] px-4 py-3">
+                    <summary class="cursor-pointer font-medium text-75">文章目录</summary>
+                    <ul class="mt-2 space-y-1 text-sm">
+                        {headings.map(({ depth, slug, text }) => (
+                            <li style={`padding-inline-start: ${Math.max(depth - 2, 0)}rem`}>
+                                <a class="link text-[var(--primary)]" href={`#${slug}`}>{text}</a>
+                            </li>
+                        ))}
+                    </ul>
+                </details>
+            )}
             <Markdown class="mb-6 markdown-content onload-animation">
                 <Content />
             </Markdown>

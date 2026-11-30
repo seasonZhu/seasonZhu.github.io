@@ -462,7 +462,7 @@ const AppearancePreview = window.createClass({
         if (!response.ok) throw new Error(String(response.status));
         return response.json();
       })
-      .then(({ themeBanners }) => this.setState({ banners: themeBanners, failed: !themeBanners }))
+      .then(({ themeBanners, title }) => this.setState({ banners: themeBanners, title, failed: !themeBanners }))
       .catch((error) => {
         if (error.name !== "AbortError") this.setState({ failed: true });
       });
@@ -477,22 +477,36 @@ const AppearancePreview = window.createClass({
     const avatar = resolvePreviewImage(settings.get("avatar"), getAsset);
     const banner = resolvePreviewImage(settings.get("banner"), getAsset) ||
       this.state.banners?.[amber ? "amber" : "starry"];
-    const previewBanner = (label, height) => window.h("section", { key: label },
-      window.h("p", null, label),
-      window.h("img", {
-        src: banner, alt: "横幅预览",
-        style: { width: "100%", height, objectFit: "cover", objectPosition: position, borderRadius: 8 },
-      }),
+    const reading = settings.get("layout") === "reading";
+    const h = window.h;
+    const title = this.state.title || "Season Blog";
+    const previewFrame = (mobile) => h("section", { className: "season-layout-preview", "data-mobile": mobile },
+      h("h3", null, mobile ? "手机预览" : "桌面预览"),
+      h("div", { className: "season-layout-frame", "data-layout": reading ? "reading" : "classic" },
+        h("header", null, h("strong", null, title), h("span", null, mobile ? "菜单" : "主页　归档　关于")),
+        banner ? h("img", { className: "season-layout-banner", src: banner, alt: "横幅预览",
+          style: { objectPosition: position } })
+          : h("p", { role: "status" }, this.state.failed ? "暂时无法读取预设横幅。" : "正在读取预设横幅…"),
+        h("div", { className: "season-layout-columns" },
+          !mobile && !reading && h("aside", null,
+            avatar && h("img", { src: avatar, alt: "头像预览" }),
+            h("p", null, "作者资料"),
+            h("p", null, "栏目与标签")),
+          h("div", { className: "season-layout-feed" },
+            reading && h("div", { className: "season-layout-identity" },
+              avatar && h("img", { src: avatar, alt: "头像预览" }), h("strong", null, title)),
+            ...["最新文章", "另一篇文章"].map((label) =>
+              h("div", { key: label, className: "season-layout-post" }, h("strong", null, label),
+                h("span", null, "日期与文章摘要"))),
+          ),
+        ),
+      ),
     );
-
-    return window.h("div", { style: { padding: 20, color: "#242733", fontFamily: "system-ui" } },
-      window.h("h2", { style: { color: accent } }, amber ? "琥珀街景" : "星间夜色"),
-      avatar
-        ? window.h("img", { src: avatar, alt: "头像预览", style: { width: 80, height: 80, objectFit: "cover", borderRadius: 12 } })
-        : window.h("p", null, "默认头像"),
-      banner ? previewBanner("桌面横幅", 180)
-        : window.h("p", null, this.state.failed ? "暂时无法读取预设横幅。" : "正在读取预设横幅…"),
-      banner && window.h("div", { style: { maxWidth: 390 } }, previewBanner("手机横幅", 150)),
+    return h("div", { className: "season-appearance-preview", style: { "--season-layout-accent": accent } },
+      h("h2", null, reading ? "简洁阅读布局" : "Fuwari 经典布局"),
+      h("p", null, amber ? "琥珀街景" : "星间夜色"),
+      previewFrame(false),
+      previewFrame(true),
     );
   },
 });

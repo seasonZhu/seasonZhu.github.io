@@ -1,0 +1,58 @@
+---
+import type { Page } from "astro";
+import ImageWrapper from "./misc/ImageWrapper.astro";
+import { profileConfig, siteConfig } from "../config";
+import { getCategoryName } from "../utils/categories";
+import type { PostForList } from "../utils/content-utils";
+import { formatDateToYYYYMMDD } from "../utils/date-utils";
+import { getCategoryUrl, getPostUrlBySlug } from "../utils/url-utils";
+
+interface Props {
+	page: Page<PostForList>;
+}
+
+const { page } = Astro.props;
+---
+{page.currentPage === 1 && (
+    <header class="card-base mb-4">
+        {siteConfig.banner.enable && (
+            <ImageWrapper src={siteConfig.banner.src} alt="" position={siteConfig.banner.position}
+                class="h-24 w-full object-cover sm:h-36" />
+        )}
+        <div class="flex items-center gap-4 px-5 py-5 sm:px-8">
+            {profileConfig.avatar && <ImageWrapper src={profileConfig.avatar} alt="" class="h-12 w-12 shrink-0 rounded-full object-cover" />}
+            <div>
+                <h1 class="text-2xl font-bold text-90">{siteConfig.title}</h1>
+                {siteConfig.subtitle && <p class="mt-1 text-sm text-50">{siteConfig.subtitle}</p>}
+            </div>
+        </div>
+    </header>
+)}
+
+<section class="card-base mb-4 px-5 sm:px-8" aria-label="文章列表" data-reading-post-list>
+    <ul class="divide-y divide-[var(--line-divider)]">
+        {page.data.map(({ slug, data }) => {
+            const date = formatDateToYYYYMMDD(data.published);
+            return (
+                <li class="py-5">
+                    <article>
+                        <div class="mb-1 flex flex-wrap gap-x-3 gap-y-1 text-sm text-50">
+                            <time datetime={date}>{date}</time>
+                            {data.category && (
+                                <a class="link hover:text-[var(--primary)]" href={getCategoryUrl(data.category)}>
+                                    {getCategoryName(data.category)}
+                                </a>
+                            )}
+                            {data.pinned && <span>置顶</span>}
+                        </div>
+                        <h2>
+                            <a class="text-lg font-bold text-90 hover:text-[var(--primary)] sm:text-xl"
+                                href={getPostUrlBySlug(slug)}>{data.title}</a>
+                        </h2>
+                        {data.description && <p class="mt-2 line-clamp-2 text-sm leading-relaxed text-75">{data.description}</p>}
+                    </article>
+                </li>
+            );
+        })}
+    </ul>
+</section>

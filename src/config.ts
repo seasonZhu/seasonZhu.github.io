@@ -10,6 +10,8 @@ import profile from "./data/profile.json";
 import themeBanners from "./data/theme-banners.json";
 import { LinkPreset } from "./types/config";
 
+export const frontLayout = appearance.layout === "reading" ? "reading" : "classic";
+
 const isAmber = appearance.preset === "amber";
 const bannerPosition = appearance.bannerPosition;
 const validBannerPosition = bannerPosition === "top" || bannerPosition === "bottom"

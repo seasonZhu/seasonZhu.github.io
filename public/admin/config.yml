@@ -109,6 +109,14 @@ collections:
         format: json
         preview_path: "/"
         fields:
+          - label: 前台布局
+            name: layout
+            widget: select
+            default: classic
+            options:
+              - { label: Fuwari 经典布局, value: classic }
+              - { label: 简洁阅读布局, value: reading }
+            hint: "布局与配色分别设置。发布并完成 GitHub Pages 构建后生效。"
           - label: 配色预设
             name: preset
             widget: select
