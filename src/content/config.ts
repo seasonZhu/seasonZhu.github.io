@@ -8,6 +8,7 @@ const postsCollection = defineCollection({
 		draft: z.boolean().optional().default(false),
 		pinned: z.boolean().optional().default(false),
 		quickPost: z.boolean().optional(),
+		releaseRevision: z.string().optional(),
 		readingYear: z.string().regex(/^(?:20[0-9]{2})?$/).optional(),
 		readingTitle: z.string().optional(),
 		permalink: z.string().regex(/^(?:[a-z0-9]+(?:-[a-z0-9]+)*)?$/).optional(),

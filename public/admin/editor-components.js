@@ -135,8 +135,11 @@ const defaultCategory = (categories) =>
 
 const CategoryControl = window.createClass({
   getInitialState() { return { categories: [], status: "正在读取栏目…" }; },
-  componentDidMount() {
+  componentDidMount() { this.refresh(); },
+  refresh() {
+    this.request?.abort();
     this.request = new AbortController();
+    this.setState({ status: "正在读取栏目…" });
     loadCategories(this.request.signal)
       .then((categories) => this.setState({ categories, status: "" }))
       .catch((error) => {
@@ -161,7 +164,11 @@ const CategoryControl = window.createClass({
         value && (!current || current.enabled === false) &&
           h("option", { value }, `${current?.name || value}${status ? "" : "（历史栏目）"}`),
       ),
-      status && h("small", { role: "status" }, status),
+      h("div", { className: "season-field-actions" },
+        h("a", { href: "/admin/#/collections/protected_pages/entries/categories", target: "_blank", rel: "noopener noreferrer" }, "管理栏目"),
+        h("button", { type: "button", disabled: status === "正在读取栏目…", onClick: this.refresh }, "刷新栏目"),
+        status && h("small", { role: "status" }, status),
+      ),
     );
   },
 });
@@ -219,7 +226,7 @@ cms.registerEventListener({
       throw new Error("请同时填写阅读年份和书名，或同时留空。");
     }
     if (!summary) throw new Error("请填写摘要。快捷短文也可以通过一段正文生成摘要。");
-    return data.set("description", summary).set("category", category || null);
+    return data.set("description", summary).set("category", category || "").set("releaseRevision", crypto.randomUUID());
   },
 });
 
@@ -312,12 +319,19 @@ const PostPreview = window.createClass({
         if (!response.ok) throw new Error(String(response.status));
         return (await response.json()).workflow_runs?.[0];
       }),
-      fetch(articleUrl, { method: "HEAD", signal: request.signal, cache: "no-store" }).then((response) => response.status),
+      fetch(articleUrl, { signal: request.signal, cache: "no-store" }).then(async (response) => {
+        const page = response.ok ? new DOMParser().parseFromString(await response.text(), "text/html") : null;
+        return {
+          status: response.status,
+          revision: page?.querySelector('meta[name="season-release-revision"]')?.content,
+          commit: page?.querySelector('meta[name="season-deployment-commit"]')?.content,
+        };
+      }),
     ]);
     clearTimeout(timeout);
     if (this.deploymentRequest !== request) return;
     this.setState({ deployment: {
-      articleUrl, run: workflow.value, pageStatus: publicPage.value,
+      articleUrl, run: workflow.value, page: publicPage.value,
     } });
   },
   async copyArticleUrl(articleUrl) {
@@ -358,8 +372,16 @@ const PostPreview = window.createClass({
     const buildStatus = !run ? "见工作流状态徽章"
       : run.status !== "completed" ? (run.status === "queued" ? "排队中" : "部署处理中")
       : ({ success: "成功", failure: "失败", cancelled: "已取消" }[run.conclusion] ?? "已结束，请查看日志");
-    const pageStatus = deployment?.pageStatus;
+    const pageStatus = deployment?.page?.status;
     const online = pageStatus >= 200 && pageStatus < 300;
+    const revision = data.get("releaseRevision");
+    const publicRevision = deployment?.page?.revision;
+    const commit = deployment?.page?.commit;
+    const revisionIsLive = Boolean(revision && publicRevision === revision && online);
+    const revisionStatus = !revision ? "此文章没有后台保存版本记录。"
+      : !deployment?.page ? "暂时无法读取线上版本。"
+      : revisionIsLive ? "此保存版本已上线。"
+      : online ? "线上仍是另一版本。" : "此次保存尚未确认上线。";
     const release = articleUrl && h("aside", { className: "season-publish-checklist", "aria-label": "文章链接与部署" },
       h("h2", null, "文章链接与部署"),
       h("p", { className: "season-release-url" }, h("a", { href: articleUrl, ref: (element) => { this.publicLink = element; }, target: "_blank", rel: "noopener noreferrer" }, articleUrl)),
@@ -371,7 +393,10 @@ const PostPreview = window.createClass({
         h("img", { src: `${workflowUrl}/badge.svg?branch=main`, alt: "GitHub Actions 的 main 部署状态" }))),
       online && h("p", null, h("a", { href: `${articleUrl}#article-share`, target: "_blank", rel: "noopener noreferrer" }, "打开文章的分享图区")),
       deployment && !deployment.loading && h("p", { role: "status" },
-        `main 最新部署：${buildStatus}。文章地址：${online ? "已可访问" : pageStatus === 404 ? "尚未上线" : "暂时无法确认"}。`),
+        `main 最新部署：${buildStatus}。文章地址：${online ? "已可访问" : pageStatus === 404 ? "尚未上线" : "暂时无法确认"}。${revisionStatus}`),
+      revisionIsLive && /^[a-f0-9]{40}$/.test(commit ?? "") &&
+        h("a", { href: `https://github.com/seasonZhu/seasonZhu.github.io/commit/${commit}`,
+          target: "_blank", rel: "noopener noreferrer" }, `查看上线构建提交 ${commit.slice(0, 7)}`),
       copyMessage && h("p", { role: "status" }, copyMessage),
     );
     const signature = internalLinks.join("\n");
@@ -496,6 +521,13 @@ for (const [name, type] of Object.entries({
     componentDidMount() {
       fieldUpdates.addEventListener(name, this.applyValue);
       if (name === "readingYear") this.sendYear();
+      if (name === "tags") {
+        this.request = new AbortController();
+        fetch(`${cmsPreviewBase}/admin/editor-index.json`, { signal: this.request.signal })
+          .then((response) => response.ok ? response.json() : null)
+          .then((index) => { if (index && !this.request.signal.aborted) this.setState({ suggestions: index.tags }); })
+          .catch(() => {});
+      }
       if (name === "readingTitle") {
         readingYears.addEventListener("change", this.changeYear);
         this.request = new AbortController();
@@ -530,6 +562,18 @@ for (const [name, type] of Object.entries({
     render() {
       const h = window.h;
       const input = h(widget.control, { ...this.props, key: this.state.revision });
+      if (name === "tags" && this.state.suggestions?.length) {
+        const current = Array.from(this.props.value ?? []);
+        const query = (this.state.tagQuery ?? "").trim().toLowerCase();
+        const matches = this.state.suggestions.filter((tag) => !current.includes(tag) && tag.toLowerCase().includes(query)).slice(0, 8);
+        return h("div", null, input,
+          h("div", { className: "season-field-actions" },
+            h("input", { type: "search", "aria-label": "搜索常用标签", placeholder: "搜索常用标签",
+              value: this.state.tagQuery ?? "", onChange: (event) => this.setState({ tagQuery: event.currentTarget.value }) }),
+            ...matches.map((tag) => h("button", { key: tag, type: "button", onClick: () =>
+              this.applyValue({ detail: [...current, tag] }) }, tag)),
+          ));
+      }
       if (name !== "readingTitle") return input;
       const { books, year, unavailable } = this.state;
       const titles = books[year] ?? [];
@@ -580,15 +624,95 @@ function cleanNote(text) {
     .replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim();
 }
 
+const postFieldSections = {
+  settings: ["permalink", "published", "updated", "pinned", "image", "imageAlt", "draft"],
+  books: ["readingYear", "readingTitle"],
+};
+const postRoute = () => /^#\/collections\/posts\//.test(window.location.hash);
+const readingListRoute = () => {
+  try {
+    return decodeURIComponent(window.location.hash).split("?")[0] === "#/collections/pages/entries/看书清单";
+  } catch { return false; }
+};
+
+function planBookImport(body, year, input) {
+  const lines = body.replace(/\r\n?/g, "\n").split("\n");
+  const inside = /^20\d{2}$/.test(year);
+  if (!inside) return { added: [], duplicates: [], body };
+  let start = -1;
+  let end = lines.length;
+  let fence = "";
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
+    const delimiter = line.match(/^ {0,3}(`{3,}|~{3,})/)?.[1];
+    if (delimiter) {
+      if (!fence) fence = delimiter;
+      else if (delimiter[0] === fence[0] && delimiter.length >= fence.length) fence = "";
+      continue;
+    }
+    if (fence || !/^#{1,2}\s/.test(line)) continue;
+    if (start >= 0) { end = index; break; }
+    if (line.match(/^##\s+(20\d{2})\s*年/)?.[1] === year) start = index;
+  }
+  const title = (line) => line.trim().replace(/^(?:[-*+]\s+|\d+[.)、]\s*)/, "").split(" · ")[0].trim();
+  const key = (value) => value.normalize("NFKC").replace(/[《》\s，,。！!：:]/g, "").toLowerCase();
+  const known = new Set(start < 0 ? [] : lines.slice(start + 1, end)
+    .filter((line) => /^\s*(?:[-*+]|\d+[.)])\s+/.test(line)).map((line) => key(title(line))));
+  const added = [];
+  const duplicates = [];
+  for (const line of input.split(/\r?\n/)) {
+    const book = title(line);
+    const id = key(book);
+    if (!id) continue;
+    if (known.has(id)) duplicates.push(book);
+    else { known.add(id); added.push(book); }
+  }
+  if (added.length === 0) return { added, duplicates, body };
+  const items = added.map((book) => {
+    const escaped = book.replace(/[\\`*_{}[\]<>]/g, "\\$&");
+    return `- ${escaped.startsWith("《") ? escaped : `《${escaped}》`}`;
+  });
+  if (start < 0) {
+    const firstYear = lines.findIndex((line) => /^##\s+20\d{2}\s*年/.test(line));
+    const position = firstYear < 0 ? lines.length : firstYear;
+    lines.splice(position, 0, "", `## ${year} 年`, "", ...items, "");
+  } else {
+    let position = end;
+    while (position > start + 1 && !lines[position - 1].trim()) position--;
+    lines.splice(position, 0, ...(position === start + 1 ? [""] : []), ...items,
+      ...(position === end && end < lines.length ? [""] : []));
+  }
+  return { added, duplicates, body: lines.join("\n").trimEnd() + "\n" };
+}
+
 const WritingControl = window.createClass({
   getInitialState() {
-    return { templates: [], action: null, values: {}, revision: 0, status: "" };
+    return { templates: [], action: null, values: {}, revision: 0, status: "", sections: {} };
   },
   componentDidMount() {
-    this.loadTemplates();
+    if (postRoute()) {
+      this.loadTemplates();
+      this.syncPostSections();
+    }
+  },
+  componentDidUpdate(_, previous) {
+    if (previous.sections !== this.state.sections) this.syncPostSections();
+  },
+  syncPostSections() {
+    const pane = this.root?.closest('[class*="ControlPaneContainer"]');
+    if (!pane) return;
+    this.sectionFields = [...pane.querySelectorAll("label[for]")].flatMap((label) => {
+      const section = Object.entries(postFieldSections)
+        .find(([, fields]) => fields.some((field) => label.htmlFor.startsWith(`${field}-field-`)))?.[0];
+      if (!section) return [];
+      const field = label.closest('[class*="ControlContainer"]');
+      if (field) field.hidden = !this.state.sections[section];
+      return field ? [field] : [];
+    });
   },
   componentWillUnmount() {
     this.templateRequest?.abort();
+    this.sectionFields?.forEach((field) => { field.hidden = false; });
   },
   async loadTemplates() {
     this.templateRequest?.abort();
@@ -658,6 +782,7 @@ const WritingControl = window.createClass({
     }
     try {
       const pending = await readMarkdown(await file.text());
+      if (!postRoute()) pending.fields = {};
       this.setState({ action: "import", pending, selected: {}, status: "" });
     } catch {
       this.setState({ status: "读取文件失败，请检查文件后重试。" });
@@ -679,6 +804,19 @@ const WritingControl = window.createClass({
     const { action, pending, selected, note = "" } = this.state;
     const h = window.h;
     const cancel = h("button", { type: "button", onClick: () => this.setState({ action: null, pending: null }) }, "取消");
+    if (action === "books") {
+      const { year = String(new Date().getFullYear()), bookLines = "" } = this.state;
+      const plan = planBookImport(String(this.props.value ?? ""), year, bookLines);
+      return h("div", { className: "season-writing-fields" },
+        h("label", null, "书单年份", h("input", { value: year, inputMode: "numeric", maxLength: 4,
+          onChange: (event) => this.setState({ year: event.currentTarget.value }) })),
+        h("label", null, "每行一本书", h("textarea", { rows: 6, value: bookLines,
+          onChange: (event) => this.setState({ bookLines: event.currentTarget.value }) })),
+        h("p", null, `将新增 ${plan.added.length} 本${plan.added.length ? "：" + plan.added.join("、") : ""}`),
+        plan.duplicates.length > 0 && h("p", null, `跳过重复项：${plan.duplicates.join("、")}`),
+        h("button", { type: "button", disabled: !plan.added.length, onClick: () =>
+          this.replaceBody(plan.body, `已把 ${plan.added.length} 本书加入 ${year} 年书单。`) }, "写入书单"), cancel);
+    }
     if (action === "note") {
       const cleaned = cleanNote(note);
       return h("div", { className: "season-writing-fields" },
@@ -744,6 +882,7 @@ const WritingControl = window.createClass({
           h("button", { type: "button", onClick: () => this.setState({ action: "note", status: "", note: "" }) }, "整理便签"),
           ...toolbarActions.map(([id, label]) => h("button", { key: id, type: "button", onClick: () => this.showAction(id) }, label)),
           h("button", { type: "button", onClick: () => this.fileInput.click() }, "导入 Markdown"),
+          readingListRoute() && h("button", { type: "button", onClick: () => this.setState({ action: "books", bookLines: "" }) }, "批量录入书单"),
           h("input", { type: "file", accept: ".md,.markdown,text/markdown", hidden: true,
             ref: (element) => { this.fileInput = element; }, onChange: this.importMarkdown }),
         ),
@@ -759,6 +898,11 @@ const WritingControl = window.createClass({
           h("button", { type: "button", onClick: this.loadTemplates }, "重新加载模板"),
       ),
       h(markdownWidget.control, { ...this.props, key: revision }),
+      postRoute() && h("div", { className: "season-field-actions" },
+        ...[["settings", "文章设置"], ["books", "关联年度书单"]].map(([key, label]) =>
+          h("button", { key, type: "button", "aria-expanded": Boolean(this.state.sections[key]),
+            onClick: () => this.setState(({ sections }) => ({ sections: { ...sections, [key]: !sections[key] } })) }, label))),
+
     );
   },
 });
@@ -769,3 +913,26 @@ cms.registerPreviewStyle("/admin/editor-preview.css");
 cms.registerPreviewTemplate("posts", PostPreview);
 cms.registerPreviewTemplate("appearance", AppearancePreview);
 cms.init();
+
+// Decap 按栏目 ID 分组，保留筛选键并更新分组标题。
+let groupCatalog = null;
+function updateCategoryGroups() {
+  if (!groupCatalog || !/^#\/collections\/posts(?:\?.*)?$/.test(window.location.hash)) return;
+  for (const heading of document.querySelectorAll('[id^="按栏目"] > h2')) {
+    const id = heading.parentElement.id.slice("按栏目".length);
+    const category = groupCatalog.find((item) => item.id === id);
+    const name = !id || id === "null" ? "未分类"
+      : category && category.enabled !== false ? category.name : `${category?.name || id}（历史栏目）`;
+    if (heading.textContent !== name) heading.textContent = name;
+  }
+}
+function watchCategoryGroups() {
+  if (!/^#\/collections\/posts(?:\?.*)?$/.test(window.location.hash)) return;
+  loadCategories().then((categories) => {
+    groupCatalog = categories;
+    updateCategoryGroups();
+  }).catch(() => {});
+}
+window.addEventListener("hashchange", watchCategoryGroups);
+new MutationObserver(updateCategoryGroups).observe(document.body, { childList: true, subtree: true });
+watchCategoryGroups();

@@ -56,3 +56,22 @@
   display: block;
   margin-top: .5rem;
 }
+
+.season-field-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+  margin-block: .5rem;
+}
+
+.season-field-actions button,
+.season-field-actions input {
+  border: 1px solid #c6d2e9;
+  border-radius: .35rem;
+  padding: .3rem .55rem;
+}
+
+[class*="ControlContainer"][hidden] {
+  display: none;
+}
