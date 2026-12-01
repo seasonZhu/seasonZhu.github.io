@@ -1,9 +1,11 @@
 ---
-title: "《有风吹过的厨房》读后感"
+title: "《有风吹过厨房》读后感"
 description: "从江浙家常菜想到自己家里的川菜和小时候的味道。"
 published: 2024-11-19
 category: 随笔
 tags: [读书短评]
+image: "https://res.cloudinary.com/vcrtbcmi/image/upload/v1796096914/reading-covers/23-you-feng-chui-guo-de-chu-fang.jpg"
+imageAlt: "《有风吹过厨房》封面"
 ---
 
 最近看完了一本有关做饭的书，其实有关菜式我每年都会看一些资料，希望能从中获取点灵感，给家里的餐桌注入新的活力。可惜的是，作者是上海人，整篇的菜式基本都是围绕淮扬江浙一带的做法，对于喜欢川菜的我们有点难以下手。

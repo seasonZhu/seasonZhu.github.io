@@ -4,6 +4,8 @@ description: "结合《秦制两千年》，想想史料和盛世中的普通人
 published: 2024-05-30
 category: 随笔
 tags: [读书短评]
+image: "https://res.cloudinary.com/vcrtbcmi/image/upload/v1796096782/reading-covers/07-imperial-prosperity.jpg"
+imageAlt: "《帝制与盛世：汉唐明的时代》封面"
 ---
 
 上周出差看完《帝制的盛世：汉唐明的时代

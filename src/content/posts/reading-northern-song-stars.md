@@ -4,6 +4,8 @@ description: "从士大夫的生活与修文抑武再看北宋。"
 published: 2024-10-18
 category: 随笔
 tags: [读书短评]
+image: "https://res.cloudinary.com/vcrtbcmi/image/upload/v1796096852/reading-covers/15-northern-song-stars.jpg"
+imageAlt: "《北宋群星闪耀时》封面"
 ---
 
 最近读完了《北宋群星闪耀时]》此书。

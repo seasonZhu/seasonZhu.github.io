@@ -4,6 +4,8 @@ description: "当读者提前知道真凶，推理还能怎样讲？含剧透。
 published: 2024-05-17
 category: 随笔
 tags: [读书短评]
+image: "https://res.cloudinary.com/vcrtbcmi/image/upload/v1796096796/reading-covers/09-jade-inverted-cases.jpg"
+imageAlt: "《城塚翡翠倒叙集》封面"
 ---
 
 > 含剧情或叙事手法剧透。

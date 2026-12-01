@@ -4,6 +4,8 @@ description: "聊小说的叙事手法与几处反转。含剧透。"
 published: 2024-05-17
 category: 随笔
 tags: [读书短评]
+image: "https://res.cloudinary.com/vcrtbcmi/image/upload/v1796096789/reading-covers/08-jade-detective.jpg"
+imageAlt: "《心灵侦探城塚翡翠》封面"
 ---
 
 > 含剧情或叙事手法剧透。

@@ -4,6 +4,8 @@ description: "读金匮之盟、斧声烛影与宋初的传承。"
 published: 2025-03-28
 category: 随笔
 tags: [读书短评]
+image: "https://res.cloudinary.com/vcrtbcmi/image/upload/v1796096893/reading-covers/20-song-taizu.jpg"
+imageAlt: "《宋太祖》封面"
 ---
 
 最近看完的《宋太祖》这本书，可能是我最近看历史类书籍最累的一次，因为书里直接引用了大量文言文史书作为考据进行分析，对于我这种早就把古文忘光了人，看的非常吃力。

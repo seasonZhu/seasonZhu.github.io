@@ -4,6 +4,8 @@ description: "从华夏旧文明读到《周易》，也联想到现在的大模
 published: 2024-07-06
 category: 随笔
 tags: [读书短评]
+image: "https://res.cloudinary.com/vcrtbcmi/image/upload/v1796096824/reading-covers/12-jian-shang.png"
+imageAlt: "《翦商》封面"
 ---
 
 最近事情多，书看的慢，把《翦商》这本看完了，结合之前看的《煌煌商周》，感觉把之前一直没弄太明白的上古历史稍微了解了一下。

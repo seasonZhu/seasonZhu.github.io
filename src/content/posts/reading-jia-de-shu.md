@@ -4,6 +4,8 @@ description: "用装修经验对照这本书，并附上另一套推荐。"
 published: 2024-06-18
 category: 随笔
 tags: [读书短评]
+image: "https://res.cloudinary.com/vcrtbcmi/image/upload/v1796096816/reading-covers/11-jia-de-shu.jpg"
+imageAlt: "《家的书》封面"
 ---
 
 最近看了一本和装修的书《家的书》，说实话，对于已经被现实捶打的我和老婆而言，这本书意义不算大。

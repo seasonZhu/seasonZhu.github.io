@@ -4,6 +4,8 @@ description: "从过年过节和市井日常看北宋。"
 published: 2025-05-09
 category: 随笔
 tags: [读书短评]
+image: "https://res.cloudinary.com/vcrtbcmi/image/upload/v1796096769/reading-covers/05-hao-yi-ge-song-chao.jpg"
+imageAlt: "《好一个宋朝》封面"
 ---
 
 很久以前看一个梗：现代人如果要穿越，去哪个朝代最好？

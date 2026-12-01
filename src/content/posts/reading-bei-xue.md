@@ -4,6 +4,8 @@ description: "二十多年后，再读小椴的武侠。"
 published: 2026-03-12
 category: 随笔
 tags: [读书短评]
+image: "https://res.cloudinary.com/vcrtbcmi/image/upload/v1796096724/reading-covers/01-bei-xue.jpg"
+imageAlt: "《杯雪》封面"
 ---
 
 高中那会入坑了《今古传奇武侠版》，那会正连载着小椴的《洛阳女儿行》，都说金古黄梁温下的椴，可是那时的我并没有读懂那味道，最喜欢的大陆武侠还是后来凤歌的《昆仑》。

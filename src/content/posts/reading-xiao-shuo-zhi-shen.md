@@ -4,6 +4,8 @@ description: "一本小说提出的三个问题：阅读、写作与出版为了
 published: 2024-06-07
 category: 随笔
 tags: [读书短评]
+image: "https://res.cloudinary.com/vcrtbcmi/image/upload/v1796096907/reading-covers/22-xiao-shuo-zhi-shen.jpg"
+imageAlt: "《小说之神》封面"
 ---
 
 因为看“城塚翡翠”系列，所以把《小说之神》给看了，说实话好久都没有看这类小说了。

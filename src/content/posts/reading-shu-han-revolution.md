@@ -4,6 +4,8 @@ description: "聊三国史书中的关键对话和几位主公的执行力。"
 published: 2024-09-08
 category: 随笔
 tags: [读书短评]
+image: "https://res.cloudinary.com/vcrtbcmi/image/upload/v1796097034/reading-covers/19-shu-han-revolution.jpg"
+imageAlt: "《聊出来的三国：蜀汉兵革》封面"
 ---
 
 接着《三国争霸》之后看了这本书《聊出来的三国：蜀汉革命》。

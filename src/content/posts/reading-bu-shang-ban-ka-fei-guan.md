@@ -4,6 +4,8 @@ description: "读转行、回归职场和程序员发展的三个故事。"
 published: 2025-01-08
 category: 随笔
 tags: [读书短评]
+image: "https://res.cloudinary.com/vcrtbcmi/image/upload/v1796096751/reading-covers/02-bu-shang-ban-ka-fei-guan.jpg"
+imageAlt: "《不上班咖啡馆》封面"
 ---
 
 庄哥推荐给我看的书。

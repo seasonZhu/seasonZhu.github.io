@@ -4,6 +4,8 @@ description: "从书名和叙事结构聊叶真中显的小说。"
 published: 2026-06-04
 category: 随笔
 tags: [读书短评]
+image: "https://res.cloudinary.com/vcrtbcmi/image/upload/v1796096762/reading-covers/04-evil-woman-confession.jpg"
+imageAlt: "《恶女的告白》封面"
 ---
 
 最近在地铁上看完的小说，社会派推理的叶真中显写的，反正我没听过。

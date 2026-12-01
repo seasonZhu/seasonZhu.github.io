@@ -4,6 +4,8 @@ description: "从苏轼的吃货性格想到黄冈和东坡肉。"
 published: 2026-09-10
 category: 随笔
 tags: [读书短评]
+image: "https://res.cloudinary.com/vcrtbcmi/image/upload/v1796096776/reading-covers/06-haochi-su-dongpo.jpg"
+imageAlt: "《好吃！苏东坡》封面"
 ---
 
 女儿暑假去图书馆，我顺手借了看完了。

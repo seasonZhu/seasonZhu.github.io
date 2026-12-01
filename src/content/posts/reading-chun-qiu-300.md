@@ -4,6 +4,8 @@ description: "从周礼和东迁讲到春秋争霸的特点。"
 published: 2024-05-21
 category: 随笔
 tags: [读书短评]
+image: "https://res.cloudinary.com/vcrtbcmi/image/upload/v1796096757/reading-covers/03-chun-qiu-300.jpg"
+imageAlt: "《春秋：争霸300年》封面"
 ---
 
 谈论中国历史的时候总是无法避开周朝。
