@@ -116,6 +116,17 @@
     @apply cursor-zoom-in
 }
 
+#post-cover img, .markdown-content img {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    margin-inline: auto;
+}
+
+#post-cover img {
+    border-radius: 0.75rem;
+}
+
 ::selection {
     background-color: var(--selection-bg)
 }
