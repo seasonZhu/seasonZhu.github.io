@@ -186,3 +186,34 @@
 .season-layout-post + .season-layout-post { margin-top: .35rem; }
 .season-layout-frame[data-layout="reading"] .season-layout-post + .season-layout-post { margin-top: 0; border-top: 1px solid #dce1ec; }
 .season-layout-post span { font-size: .75rem; color: #525d72; }
+
+.season-post-preview {
+  color: #202842;
+  padding: clamp(.75rem, 3vw, 1.5rem);
+  overflow-wrap: anywhere;
+}
+
+.season-publish-checklist {
+  padding: .8rem 1rem;
+  border-color: #dce1ef;
+  border-radius: .85rem;
+  background: #f7f8ff;
+}
+
+.season-publish-checklist h2 { color: #333784; font-size: .95rem; }
+.season-publish-checklist ul { font-size: .85rem; line-height: 1.6; }
+.season-publish-checklist a { color: #3d4194; text-underline-offset: .17em; }
+
+.season-preview-modes { border-bottom: 1px solid #dce1ef; padding-bottom: .6rem; }
+.season-preview-modes button,
+.season-publish-checklist button {
+  min-height: 1.9rem;
+  padding-inline: .65rem;
+  border-color: #dce1ef;
+  border-radius: .55rem;
+  color: #333784;
+}
+
+.season-preview-modes button[aria-pressed="true"] { background: #4549a5; border-color: #4549a5; }
+.season-preview-modes button:focus-visible,
+.season-publish-checklist :is(button, a):focus-visible { outline: 2px solid #4549a5; outline-offset: 2px; }
