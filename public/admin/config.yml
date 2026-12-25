@@ -117,6 +117,12 @@ collections:
               - { label: Fuwari 经典布局, value: classic }
               - { label: 简洁阅读布局, value: reading }
             hint: "布局与配色分别设置。发布并完成 GitHub Pages 构建后生效。"
+          - label: 显示全站浏览量
+            name: showSitePageViews
+            widget: boolean
+            default: false
+            required: false
+            hint: "开启后通过不蒜子统计浏览量，并在页脚显示全站累计浏览次数。关闭后停止请求统计服务。发布并完成站点构建后生效。"
           - label: 配色预设
             name: preset
             widget: select
@@ -126,6 +132,8 @@ collections:
               - { label: 琥珀街景（暖橙）, value: amber }
           - { label: 头像, name: avatar, widget: image, required: false, hint: "上传图片或填写 HTTPS 直链。清空后恢复默认头像。" }
           - { label: 顶部横幅, name: banner, widget: image, required: false, hint: "上传横图或填写 HTTPS 直链。清空后使用所选配色预设的默认横幅。" }
+          - { label: 横幅图片署名, name: bannerCreditText, widget: string, required: false, hint: "可填写作者或作品名。更换横幅或切换默认横幅时，请同步更新署名和来源链接。" }
+          - { label: 横幅图片来源链接, name: bannerCreditUrl, widget: string, required: false, hint: "填写作品原页面或作者页面的网址。署名与来源链接均填写后，经典布局的横幅才会显示署名入口。" }
           - label: 横幅裁剪位置
             name: bannerPosition
             widget: select
