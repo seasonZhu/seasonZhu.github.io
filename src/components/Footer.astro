@@ -1,6 +1,7 @@
 ---
 
 import { profileConfig } from "../config";
+import appearance from "../data/appearance.json";
 import { url } from "../utils/url-utils";
 
 const currentYear = new Date().getFullYear();
@@ -17,5 +18,47 @@ const currentYear = new Date().getFullYear();
         Powered by
         <a class="transition link text-[var(--primary)] font-medium" target="_blank" href="https://astro.build">Astro</a> &
         <a class="transition link text-[var(--primary)] font-medium" target="_blank" href="https://github.com/saicaca/fuwari">Fuwari</a>
+        {appearance.showSitePageViews === true && (
+            <div data-site-page-views hidden>全站浏览量 <span></span> 次</div>
+        )}
     </div>
 </div>
+
+<script>
+    let currentRequest: Promise<Response> | undefined;
+
+    async function updateSitePageViews() {
+        const counters = document.querySelectorAll<HTMLElement>("[data-site-page-views]");
+        if (!counters.length) return;
+
+        // 与不蒜子官方脚本使用同一接口，每次 Swup 切页也记录一次浏览。
+        const request = fetch("https://cdn.busuanzi.cc/api.php", {
+            method: "POST",
+            body: JSON.stringify({
+                url: location.origin + location.pathname + location.search,
+                referrer: document.referrer,
+            }),
+        });
+        currentRequest = request;
+
+        try {
+            const response = await request;
+            if (!response.ok) return;
+            const { busuanzi_site_pv: count } = await response.json();
+            if (request !== currentRequest || !/^\d+$/.test(String(count))) return;
+
+            for (const counter of counters) {
+                counter.querySelector("span")!.textContent = Number(count).toLocaleString("zh-CN");
+                counter.hidden = false;
+            }
+        } catch {
+            // 统计服务不可用时，保留页脚的其余内容。
+        }
+    }
+
+    if (!document.documentElement.hasAttribute("data-site-page-views-ready")) {
+        document.documentElement.setAttribute("data-site-page-views-ready", "");
+        updateSitePageViews();
+        document.addEventListener("swup:page:view", updateSitePageViews);
+    }
+</script>

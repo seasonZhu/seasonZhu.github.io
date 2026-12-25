@@ -14,6 +14,8 @@ export const frontLayout = appearance.layout === "reading" ? "reading" : "classi
 
 const isAmber = appearance.preset === "amber";
 const bannerPosition = appearance.bannerPosition;
+const bannerCreditText = appearance.bannerCreditText?.trim() || "";
+const bannerCreditUrl = appearance.bannerCreditUrl?.trim() || "";
 const validBannerPosition = bannerPosition === "top" || bannerPosition === "bottom"
 	? bannerPosition
 	: "center";
@@ -31,9 +33,10 @@ export const siteConfig: SiteConfig = {
 		src: appearance.banner?.trim() || themeBanners[isAmber ? "amber" : "starry"],
 		position: validBannerPosition,
 		credit: {
-			enable: false, // Display the credit text of the banner image
-			text: "", // Credit text to be displayed
-			url: "", // (Optional) URL link to the original artwork or artist's page
+			enable: Boolean(bannerCreditText && URL.canParse(bannerCreditUrl)
+				&& /^https?:\/\//i.test(bannerCreditUrl)),
+			text: bannerCreditText,
+			url: bannerCreditUrl,
 		},
 	},
 	toc: {

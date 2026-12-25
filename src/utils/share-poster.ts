@@ -80,16 +80,16 @@ export async function createSharePoster(content: PosterContent): Promise<Blob> {
 	const top = 128;
 	const width = 760;
 	const height = 382;
-	ctx.save();
-	ctx.beginPath();
-	ctx.roundRect(left, top, width, height, 24);
-	ctx.clip();
 	if (cover) {
-		const scale = Math.max(width / cover.naturalWidth, height / cover.naturalHeight);
+		const scale = Math.min(width / cover.naturalWidth, height / cover.naturalHeight);
 		const w = cover.naturalWidth * scale;
 		const h = cover.naturalHeight * scale;
 		ctx.drawImage(cover, left + (width - w) / 2, top + (height - h) / 2, w, h);
 	} else {
+		ctx.save();
+		ctx.beginPath();
+		ctx.roundRect(left, top, width, height, 24);
+		ctx.clip();
 		const fallback = ctx.createLinearGradient(left, top, left + width, top + height);
 		fallback.addColorStop(0, ink);
 		fallback.addColorStop(1, accent);
@@ -98,8 +98,8 @@ export async function createSharePoster(content: PosterContent): Promise<Blob> {
 		ctx.fillStyle = "#fff";
 		ctx.font = `bold 52px ${fonts}`;
 		drawText(ctx, content.site, left + 48, top + 210, width - 96, 60, 1);
+		ctx.restore();
 	}
-	ctx.restore();
 
 	ctx.fillStyle = accent;
 	ctx.font = `bold 29px ${fonts}`;

@@ -1,4 +1,5 @@
 const cms = window.CMS;
+document.body.dataset.seasonAdmin = "";
 const editorComponents = new Map();
 
 function registerEditorComponent(component) {
@@ -891,17 +892,20 @@ const WritingControl = window.createClass({
     const { templates, revision, status } = this.state;
     return h("div", { className: this.props.classNameWrapper, ref: (element) => { this.root = element; } },
       h("div", { className: "season-writing-toolbar", role: "group", "aria-label": "正文快捷操作" },
-        h("div", { className: "season-writing-row" },
+        h("div", { className: "season-writing-row season-writing-primary" },
           h("button", { type: "button", onMouseDown: (event) => event.preventDefault(), onClick: this.openImage }, "插入图片"),
           h("button", { type: "button", onClick: () => this.setState({ action: "note", status: "", note: "" }) }, "整理便签"),
-          ...toolbarActions.map(([id, label]) => h("button", { key: id, type: "button", onClick: () => this.showAction(id) }, label)),
           h("button", { type: "button", onClick: () => this.fileInput.click() }, "导入 Markdown"),
           readingListRoute() && h("button", { type: "button", onClick: () => this.setState({ action: "books", bookLines: "" }) }, "批量录入书单"),
           h("input", { type: "file", accept: ".md,.markdown,text/markdown", hidden: true,
             ref: (element) => { this.fileInput = element; }, onChange: this.importMarkdown }),
         ),
+        h("div", { className: "season-writing-row" },
+          h("span", { className: "season-writing-label" }, "组件"),
+          ...toolbarActions.map(([id, label]) => h("button", { key: id, type: "button", onClick: () => this.showAction(id) }, label)),
+        ),
         templates.length > 0 && h("div", { className: "season-writing-row" },
-          h("span", null, "写作模板"),
+          h("span", { className: "season-writing-label" }, "模板"),
           ...templates.map(({ name, body }, index) => h("button", { key: index, type: "button", onClick: () => this.insert(body) }, name)),
         ),
         h("small", { className: "season-local-backup" },
@@ -912,7 +916,7 @@ const WritingControl = window.createClass({
           h("button", { type: "button", onClick: this.loadTemplates }, "重新加载模板"),
       ),
       h(markdownWidget.control, { ...this.props, key: revision }),
-      postRoute() && h("div", { className: "season-field-actions" },
+      postRoute() && h("div", { className: "season-field-actions season-editor-sections" },
         ...[["settings", "文章设置"], ["books", "关联年度书单"]].map(([key, label]) =>
           h("button", { key, type: "button", "aria-expanded": Boolean(this.state.sections[key]),
             onClick: () => this.setState(({ sections }) => ({ sections: { ...sections, [key]: !sections[key] } })) }, label))),
